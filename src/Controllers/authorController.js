@@ -1,7 +1,7 @@
 const authorModel = require("../Models/authorModel")
 const jwt = require("jsonwebtoken");
 const { isValidEmail, isValidString, isValidPassword } = require("../validator/validator");
-// const stringvalid =/[^(A-Z)]+[a-z]+(?:(?:|['_\. ])([a-z]*(\.\D)?[a-z])+)*$/
+// const stringvalid =/[^(A-Z)]+[a-z]+(?:(?:|['_\. ])([a-z]*(\.D)?[a-z])+)*$/
 
 
 // function stringVerify(value) {
@@ -72,9 +72,7 @@ const createAuthor = async function (req, res) {
 
 const loginAuthor = async function (req, res) {
     try {
-        // Bug 1: calling .toLowerCase() before checking if req.body.email exists (causes 500 crash when email is missing)
-        const email = req.body.email.toLowerCase();
-        const password = req.body.password;
+        const { email, password } = req.body;
 
         if (!email) {
             return res.status(400).send({ msg: "Email is not present" });
@@ -84,8 +82,9 @@ const loginAuthor = async function (req, res) {
             return res.status(400).send({ msg: "Password is not present" });
         }
 
-        // Bug 2: wrong schema field name (`emailId` instead of `email` in authorModel)
-        let author = await authorModel.findOne({ emailId: email, password: password });
+        const lowerEmail = email.toLowerCase();
+
+        let author = await authorModel.findOne({ email: lowerEmail, password: password });
 
         if (!author) {
             return res.status(404).send({ status: false, msg: "Email or Password is not corerct" });
