@@ -1,6 +1,6 @@
 const authorModel = require("../Models/authorModel")
 const jwt = require("jsonwebtoken");
-const {isValidEmail,isValidString,isValidPassword} = require("../validator/validator");
+const { isValidEmail, isValidString, isValidPassword } = require("../validator/validator");
 // const stringvalid =/[^(A-Z)]+[a-z]+(?:(?:|['_\. ])([a-z]*(\.\D)?[a-z])+)*$/
 
 
@@ -25,41 +25,41 @@ const createAuthor = async function (req, res) {
         if (!fname) {
             return res.status(400).send({ msg: "fname is required" });
         }
-        
+
         if (!lname) {
             return res.status(400).send({ msg: "lname is required" });
         }
-        
 
-        if(!isValidString(fname))   return res.status(400).send({ status: false, msg: "Please provide valid fname" })
-        if(!isValidString(lname))   return res.status(400).send({ status: false, msg: "Please provide valid lname" })
-    
+
+        if (!isValidString(fname)) return res.status(400).send({ status: false, msg: "Please provide valid fname" })
+        if (!isValidString(lname)) return res.status(400).send({ status: false, msg: "Please provide valid lname" })
+
         if (!title) {
             return res.status(400).send({ msg: "Title is required" });
         }
 
-        let titles=["Mr","Mrs","Miss"]
-        if(!titles.includes(title))  return res.status(400).send({status:false,msg:"Please provide the title in these options - Mr || Mrs || Miss"})
-        
-        
+        let titles = ["Mr", "Mrs", "Miss"]
+        if (!titles.includes(title)) return res.status(400).send({ status: false, msg: "Please provide the title in these options - Mr || Mrs || Miss" })
+
+
         if (!password) {
             return res.status(400).send({ msg: "Password is required" });
         }
 
-        if(!isValidPassword(password))  return res.status(400).send({ status: false, msg: "Please provide valid password" })
-        
+        if (!isValidPassword(password)) return res.status(400).send({ status: false, msg: "Please provide valid password" })
+
         if (!email) {
             return res.status(400).send({ msg: "Email is required" })
         }
-        if(!isValidEmail(email))  return res.status(400).send({status:false,msg:"invalid emailid"})
-        
+        if (!isValidEmail(email)) return res.status(400).send({ status: false, msg: "invalid emailid" })
 
-        let emailinUse= await authorModel.findOne({email:email})
-        if(emailinUse)   return res.status(400).send({status:false,msg:"email already in use"})
+
+        let emailinUse = await authorModel.findOne({ email: email })
+        if (emailinUse) return res.status(400).send({ status: false, msg: "email already in use" })
 
 
         let authordata = await authorModel.create(data)
-         return  res.status(201).send({ status:true , data: authordata });
+        return res.status(201).send({ status: true, data: authordata });
     }
     catch (err) {
         res.status(500).send({ error: err.message, status: false });
@@ -67,12 +67,13 @@ const createAuthor = async function (req, res) {
 }
 
 
-//--------------login api---------------------//
+
+//--------------login api (with intentional bugs for testing)---------------------//
 
 const loginAuthor = async function (req, res) {
-
     try {
-        const email = req.body.email;
+        // Bug 1: calling .toLowerCase() before checking if req.body.email exists (causes 500 crash when email is missing)
+        const email = req.body.email.toLowerCase();
         const password = req.body.password;
 
         if (!email) {
@@ -83,20 +84,21 @@ const loginAuthor = async function (req, res) {
             return res.status(400).send({ msg: "Password is not present" });
         }
 
-        let author = await authorModel.findOne({ email: email, password: password });
+        // Bug 2: wrong schema field name (`emailId` instead of `email` in authorModel)
+        let author = await authorModel.findOne({ emailId: email, password: password });
 
         if (!author) {
             return res.status(404).send({ status: false, msg: "Email or Password is not corerct" });
         }
 
-        let token = jwt.sign({ authorId: author._id }, "project1-room20-key")
+        let token = jwt.sign({ authorId: author._id }, "project1-room20-key");
 
         return res.status(200).send({ status: true, data: token });
     }
     catch (err) {
         return res.status(500).send({ status: false, msg: err.message });
     }
-}
+};
 
 
 
